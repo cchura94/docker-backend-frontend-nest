@@ -1,0 +1,61 @@
+version: '3.9'
+
+services:
+  backend_nest:
+    container_name: backend_nest
+    build:
+      context: ./backend-nest
+      dockerfile: Dockerfile
+    ports:
+      - "3000:3000"
+    networks:
+      - app-full-network
+    depends_on:
+      - db_postgres_nest
+
+  frontend_angular:
+    container_name: frontend_angular
+    build:
+      context: ./frontend-angular
+      dockerfile: Dockerfile
+    ports:
+      - "88:80"
+    networks:
+      - app-full-network
+    depends_on:
+      - backend_nest
+
+  db_postgres_nest:
+    container_name: db_postgres_nest
+    image: postgres:13
+    restart: always
+    ports:
+      - "5544:5432"
+    environment:
+      POSTGRES_DB: bd_backend_nest_docker
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: admin54321
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - app-full-network
+
+  nginx:
+    container_name: nginx
+    image: nginx:alpine
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/conf.d/default.conf
+    ports:
+      - "89:80"
+    networks:
+      - app-full-network
+    depends_on:
+      - backend_nest
+      - frontend_angular
+
+networks:
+  app-full-network:
+    driver: bridge
+
+volumes:
+  postgres_data:
